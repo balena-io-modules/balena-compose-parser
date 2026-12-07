@@ -1,0 +1,9 @@
+services:
+  main:
+    image: alpine:latest
+    volumes:
+      - type: bind
+        source: /tmp/data
+        target: /data
+        bind:
+          propagation: shared

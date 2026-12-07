@@ -1,0 +1,9 @@
+services:
+  main:
+    image: alpine:latest
+    volumes:
+      - /tmp/argus_socket:/tmp/argus_socket
+      - /tmp/data:/data:ro
+      - type: bind
+        source: /tmp/long
+        target: /long

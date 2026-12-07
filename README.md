@@ -183,4 +183,7 @@ Supports validation of contract requirement labels:
 
 `toImageDescriptors()` also adds a `sw.supervisor` requirement of `>=19.3.0` to
 any service that sets `annotations` or `runtime`, so an older Supervisor rejects
-the release rather than running it without the field.
+the release rather than running it without the field. Likewise, a service that
+bind mounts a host path strictly under `/tmp` (e.g. `/tmp/argus_socket:/tmp/argus_socket`)
+gets a `sw.supervisor` requirement of `>=19.2.0`. Other bind mounts, and bind
+`propagation` or `selinux` options, are still rejected.

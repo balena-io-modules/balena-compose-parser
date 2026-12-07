@@ -1,4 +1,8 @@
 import { expect } from 'chai';
+import { randomUUID } from 'crypto';
+import { promises as fs } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import type { SinonStub } from 'sinon';
 import { stub } from 'sinon';
 import {
@@ -1300,6 +1304,53 @@ describe('compose-go parsing & validation', () => {
 				],
 			});
 			expect(contractOf('plain')).to.be.undefined;
+		});
+
+		it('should allow bind mounts under /tmp behind a sw.supervisor contract', async () => {
+			const composition = await parse(
+				'test/fixtures/compose/services/volumes_tmp_bind_mount.yml',
+			);
+			expect(composition.services.main.volumes).to.deep.equal([
+				'/tmp/argus_socket:/tmp/argus_socket',
+				'/tmp/data:/data:ro',
+				'/tmp/long:/long',
+			]);
+			expect(toImageDescriptors(composition)[0].contract).to.deep.equal({
+				type: 'sw.container',
+				slug: 'contract-for-main',
+				requires: [{ type: 'sw.supervisor', version: '>=19.2.0' }],
+			});
+		});
+
+		for (const source of ['/tmp', '/tmp/../etc', '/tmpfoo']) {
+			it(`should reject bind mount of ${source}`, async () => {
+				try {
+					const file = join(tmpdir(), `bind-${randomUUID()}.yml`);
+					await fs.writeFile(
+						file,
+						`services: {main: {image: alpine, volumes: ['${source}:/data']}}`,
+					);
+					await parse(file);
+					expect.fail('Expected compose parser to reject bind mount');
+				} catch (error) {
+					expect(error.message).to.include(
+						'service.volumes cannot be of type "bind"',
+					);
+				}
+			});
+		}
+
+		it('should reject /tmp bind mounts with propagation', async () => {
+			try {
+				await parse(
+					'test/fixtures/compose/services/unsupported/volume_bind_tmp_propagation.yml',
+				);
+				expect.fail('Expected compose parser to reject bind propagation');
+			} catch (error) {
+				expect(error.message).to.include(
+					'service.volumes cannot be of type "bind"',
+				);
+			}
 		});
 
 		it('should leave io.balena.features.optional to the user', async () => {

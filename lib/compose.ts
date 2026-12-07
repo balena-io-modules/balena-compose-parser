@@ -19,6 +19,7 @@ import {
 	usesNewComposeFields,
 	usesSupervisorGatedFields,
 	SUPERVISOR_GATED_MIN_VERSION,
+	TMP_BIND_MOUNT_MIN_VERSION,
 } from './legacy';
 import type {
 	Composition,
@@ -858,7 +859,21 @@ function longToShortSyntaxVolumes(
 			continue;
 		}
 
-		// Reject volumes of type bind, image, npipe, or cluster
+		// Bind mounts of host paths strictly under /tmp are supported by Supervisor >=19.2.0
+		const source = path.posix.normalize(v.source ?? '');
+		if (
+			v.type === 'bind' &&
+			/^\/tmp\/[^/]/.test(source) &&
+			!v.bind?.propagation &&
+			!v.bind?.selinux
+		) {
+			shortSyntaxVolumes.push(
+				`${source}:${v.target}${v.read_only ? ':ro' : ''}`,
+			);
+			continue;
+		}
+
+		// Reject other volumes of type bind, image, npipe, or cluster
 		if (['bind', 'image', 'npipe', 'cluster'].includes(v.type)) {
 			throw new ServiceError(
 				`service.volumes cannot be of type "${v.type}"`,
@@ -1046,6 +1061,13 @@ function createImageDescriptor(
 		contract = addRequirement(contract, serviceName, {
 			type: 'sw.supervisor',
 			version: SUPERVISOR_GATED_MIN_VERSION,
+		});
+	}
+
+	if ((service.volumes as string[])?.some((v) => v.startsWith('/tmp/'))) {
+		contract = addRequirement(contract, serviceName, {
+			type: 'sw.supervisor',
+			version: TMP_BIND_MOUNT_MIN_VERSION,
 		});
 	}
 
