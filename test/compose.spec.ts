@@ -1320,6 +1320,9 @@ describe('compose-go parsing & validation', () => {
 				slug: 'contract-for-main',
 				requires: [{ type: 'sw.supervisor', version: '>=19.2.0' }],
 			});
+			expect(warnStub.lastCall.args[0]).to.equal(
+				'Service "main" bind mounts a host path under /tmp, which requires Supervisor >=19.2.0',
+			);
 		});
 
 		for (const source of ['/tmp', '/tmp/../etc', '/tmpfoo']) {

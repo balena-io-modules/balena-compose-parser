@@ -1065,6 +1065,9 @@ function createImageDescriptor(
 	}
 
 	if ((service.volumes as string[])?.some((v) => v.startsWith('/tmp/'))) {
+		console.warn(
+			`Service "${serviceName}" bind mounts a host path under /tmp, which requires Supervisor ${TMP_BIND_MOUNT_MIN_VERSION}`,
+		);
 		contract = addRequirement(contract, serviceName, {
 			type: 'sw.supervisor',
 			version: TMP_BIND_MOUNT_MIN_VERSION,
