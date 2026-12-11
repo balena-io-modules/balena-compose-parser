@@ -20,6 +20,9 @@ export const NEW_COMPOSE_SERVICE_FIELDS = [
 export const SUPERVISOR_GATED_SERVICE_FIELDS = ['annotations', 'runtime'];
 export const SUPERVISOR_GATED_MIN_VERSION = '>=19.3.0';
 
+// Bind mounts of host paths under /tmp are accepted behind this Supervisor version
+export const TMP_BIND_MOUNT_MIN_VERSION = '>=19.2.0';
+
 export function usesSupervisorGatedFields(service: Service): boolean {
 	return SUPERVISOR_GATED_SERVICE_FIELDS.some((field) =>
 		isPopulated(service[field as keyof Service]),

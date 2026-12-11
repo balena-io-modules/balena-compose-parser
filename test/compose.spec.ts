@@ -1,4 +1,7 @@
 import { expect } from 'chai';
+import { promises as fs } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import type { SinonStub } from 'sinon';
 import { stub } from 'sinon';
 import {
@@ -1300,6 +1303,100 @@ describe('compose-go parsing & validation', () => {
 				],
 			});
 			expect(contractOf('plain')).to.be.undefined;
+		});
+
+		it('should allow bind mounts under /tmp behind a sw.supervisor contract', async () => {
+			const composition = await parse(
+				'test/fixtures/compose/services/volumes_tmp_bind_mount.yml',
+			);
+			expect(composition.services.main.volumes).to.deep.equal([
+				'/tmp/argus_socket:/tmp/argus_socket',
+				'/tmp/data:/data:ro',
+				'/tmp/long:/long',
+			]);
+			expect(toImageDescriptors(composition)[0].contract).to.deep.equal({
+				type: 'sw.container',
+				slug: 'contract-for-main',
+				requires: [{ type: 'sw.supervisor', version: '>=19.2.0' }],
+			});
+			expect(warnStub.lastCall.args[0]).to.equal(
+				'Service "main" bind mounts a host path under /tmp, which requires Supervisor >=19.2.0',
+			);
+		});
+
+		// Parse a compose file with the given volumes for service `main`, in a
+		// project directory below the OS temporary directory
+		const parseVolumes = async (volumes: unknown[], extra = {}) => {
+			const dir = await fs.mkdtemp(join(tmpdir(), 'bind-'));
+			try {
+				const file = join(dir, 'compose.yml');
+				await fs.writeFile(
+					file,
+					JSON.stringify({
+						services: { main: { image: 'alpine', volumes, ...extra } },
+					}),
+				);
+				return await parse(file);
+			} finally {
+				await fs.rm(dir, { recursive: true });
+			}
+		};
+
+		const rejectedBinds: Array<[string, unknown]> = [
+			['/tmp', '/tmp:/data'],
+			['a path that leaves /tmp', '/tmp/../etc:/data'],
+			['a path with the prefix /tmp only', '/tmpfoo:/data'],
+			['a relative source', './data:/data'],
+			[
+				'a source with a colon',
+				{ type: 'bind', source: '/tmp/a:b', target: '/d' },
+			],
+			[
+				'a target with a colon',
+				{ type: 'bind', source: '/tmp/a', target: '/d:e' },
+			],
+			[
+				'propagation',
+				{
+					type: 'bind',
+					source: '/tmp/a',
+					target: '/d',
+					bind: { propagation: 'shared' },
+				},
+			],
+			[
+				'create_host_path: false',
+				{
+					type: 'bind',
+					source: '/tmp/a',
+					target: '/d',
+					bind: { create_host_path: false },
+				},
+			],
+			[
+				'consistency',
+				{ type: 'bind', source: '/tmp/a', target: '/d', consistency: 'cached' },
+			],
+		];
+		for (const [name, volume] of rejectedBinds) {
+			it(`should reject a bind mount with ${name}`, async () => {
+				const error = await parseVolumes([volume]).catch((e) => e);
+				expect(error).to.be.instanceOf(ServiceError);
+				expect(error.message).to.include(
+					'service.volumes cannot be of type "bind"',
+				);
+			});
+		}
+
+		it('should add one sw.supervisor requirement for a /tmp bind mount with runtime', async () => {
+			const composition = await parseVolumes(['/tmp/a:/a'], {
+				runtime: 'runc',
+			});
+			expect(toImageDescriptors(composition)[0].contract).to.deep.equal({
+				type: 'sw.container',
+				slug: 'contract-for-main',
+				requires: [{ type: 'sw.supervisor', version: '>=19.3.0' }],
+			});
 		});
 
 		it('should leave io.balena.features.optional to the user', async () => {
