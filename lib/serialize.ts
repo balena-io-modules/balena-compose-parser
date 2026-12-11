@@ -104,7 +104,7 @@ export function serialize(composition: Composition): string {
 export function toPosixBuildContext(
 	context: string,
 	serviceName: string,
-	pathImpl: path.PlatformPath = path,
+	pathImpl: Pick<typeof path, 'isAbsolute' | 'sep'> = path,
 ): string {
 	if (pathImpl.isAbsolute(context)) {
 		throw new ServiceError(

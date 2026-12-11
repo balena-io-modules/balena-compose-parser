@@ -153,7 +153,8 @@ describe('compose-go parsing & validation', () => {
 				expect.fail('Expected compose parser to reject top-level secrets');
 			} catch (error) {
 				expect(error).to.be.instanceOf(ComposeError);
-				expect(error.message).to.equal(
+				expect(error).to.have.property(
+					'message',
 					'Top-level secrets and/or configs are not supported',
 				);
 			}
@@ -165,7 +166,8 @@ describe('compose-go parsing & validation', () => {
 				expect.fail('Expected compose parser to reject top-level configs');
 			} catch (error) {
 				expect(error).to.be.instanceOf(ComposeError);
-				expect(error.message).to.equal(
+				expect(error).to.have.property(
+					'message',
 					'Top-level secrets and/or configs are not supported',
 				);
 			}
@@ -309,13 +311,17 @@ describe('compose-go parsing & validation', () => {
 					// Top-level secrets and configs are rejected earlier so have a different error message
 					if (['secrets', 'configs'].includes(field)) {
 						expect(error).to.be.instanceOf(ComposeError);
-						expect(error.message).to.equal(
+						expect(error).to.have.property(
+							'message',
 							'Top-level secrets and/or configs are not supported',
 						);
 					} else {
 						expect(error).to.be.instanceOf(ServiceError);
-						expect(error.message).to.equal(`service.${field} is not allowed`);
-						expect(error.serviceName).to.equal('main');
+						expect(error).to.have.property(
+							'message',
+							`service.${field} is not allowed`,
+						);
+						expect(error).to.have.property('serviceName', 'main');
 					}
 				}
 			}
@@ -352,10 +358,11 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ServiceError);
-				expect(error.message).to.equal(
+				expect(error).to.have.property(
+					'message',
 					'Long syntax depends_on db:{"condition":"service_healthy","restart":true,"required":true} for service "web" is not yet supported',
 				);
-				expect(error.serviceName).to.equal('web');
+				expect(error).to.have.property('serviceName', 'web');
 			}
 		});
 
@@ -369,10 +376,11 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ServiceError);
-				expect(error.message).to.equal(
+				expect(error).to.have.property(
+					'message',
 					'devices config with CDI syntax is not allowed',
 				);
-				expect(error.serviceName).to.equal('main');
+				expect(error).to.have.property('serviceName', 'main');
 			}
 		});
 
@@ -470,9 +478,11 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ComposeError);
-				expect(error.message).to.match(
-					/Failed to parse compose file: .*extends_nonexistent_file\.yml: no such file or directory/,
-				);
+				expect(error)
+					.to.have.property('message')
+					.that.matches(
+						/Failed to parse compose file: .*extends_nonexistent_file\.yml: no such file or directory/,
+					);
 			}
 		});
 
@@ -520,8 +530,9 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ServiceError);
-				expect(error.serviceName).to.equal('main');
-				expect(error.message).to.equal(
+				expect(error).to.have.property('serviceName', 'main');
+				expect(error).to.have.property(
+					'message',
 					'service.ipc which references service:${serviceName} is not supported',
 				);
 			}
@@ -584,8 +595,9 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ServiceError);
-				expect(error.serviceName).to.equal('main');
-				expect(error.message).to.equal(
+				expect(error).to.have.property('serviceName', 'main');
+				expect(error).to.have.property(
+					'message',
 					'service.network_mode container:${containerId} is not allowed',
 				);
 			}
@@ -652,8 +664,9 @@ describe('compose-go parsing & validation', () => {
 				expect.fail('Expected compose parser to reject network.link_local_ips');
 			} catch (error) {
 				expect(error).to.be.instanceOf(ServiceError);
-				expect(error.serviceName).to.equal('main');
-				expect(error.message).to.equal(
+				expect(error).to.have.property('serviceName', 'main');
+				expect(error).to.have.property(
+					'message',
 					'service.network.link_local_ips is not supported',
 				);
 			}
@@ -667,8 +680,9 @@ describe('compose-go parsing & validation', () => {
 				expect.fail('Expected compose parser to reject network.interface_name');
 			} catch (error) {
 				expect(error).to.be.instanceOf(ServiceError);
-				expect(error.serviceName).to.equal('main');
-				expect(error.message).to.equal(
+				expect(error).to.have.property('serviceName', 'main');
+				expect(error).to.have.property(
+					'message',
 					'service.network.interface_name is not allowed',
 				);
 			}
@@ -682,8 +696,9 @@ describe('compose-go parsing & validation', () => {
 				expect.fail('Expected compose parser to reject negative pids_limit');
 			} catch (error) {
 				expect(error).to.be.instanceOf(ServiceError);
-				expect(error.serviceName).to.equal('main');
-				expect(error.message).to.equal(
+				expect(error).to.have.property('serviceName', 'main');
+				expect(error).to.have.property(
+					'message',
 					'negative service.pids_limit is not supported',
 				);
 			}
@@ -751,8 +766,9 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ServiceError);
-				expect(error.serviceName).to.equal('main');
-				expect(error.message).to.equal(
+				expect(error).to.have.property('serviceName', 'main');
+				expect(error).to.have.property(
+					'message',
 					'service.pid container:${containerId} is not allowed',
 				);
 			}
@@ -837,7 +853,8 @@ describe('compose-go parsing & validation', () => {
 				expect.fail('Expected compose parser to reject invalid ports');
 			} catch (error) {
 				expect(error).to.be.instanceOf(ComposeError);
-				expect(error.message).to.equal(
+				expect(error).to.have.property(
+					'message',
 					'Failed to parse compose file: Invalid proto: tc',
 				);
 			}
@@ -856,10 +873,11 @@ describe('compose-go parsing & validation', () => {
 					expect.fail(`Expected compose parser to reject ${fixture}`);
 				} catch (error) {
 					expect(error, fixture).to.be.instanceOf(ServiceError);
-					expect(error.message).to.equal(
+					expect(error).to.have.property(
+						'message',
 						'service.ports cannot set a host IP without a host port',
 					);
-					expect(error.serviceName).to.equal('main');
+					expect(error).to.have.property('serviceName', 'main');
 				}
 			}
 		});
@@ -909,8 +927,9 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ServiceError);
-				expect(error.serviceName).to.equal('main');
-				expect(error.message).to.equal(
+				expect(error).to.have.property('serviceName', 'main');
+				expect(error).to.have.property(
+					'message',
 					'Only no-new-privileges and unconfined apparmor and seccomp are allowed for service.security_opt',
 				);
 			}
@@ -947,8 +966,9 @@ describe('compose-go parsing & validation', () => {
 				expect.fail('Expected compose parser to reject invalid profile names');
 			} catch (error) {
 				expect(error).to.be.instanceOf(ServiceError);
-				expect(error.serviceName).to.equal('main');
-				expect(error.message).to.equal(
+				expect(error).to.have.property('serviceName', 'main');
+				expect(error).to.have.property(
+					'message',
 					'service.profiles "invalid profile!" is not a valid profile name',
 				);
 			}
@@ -962,8 +982,9 @@ describe('compose-go parsing & validation', () => {
 				expect.fail('Expected compose parser to reject volumes of type bind');
 			} catch (error) {
 				expect(error).to.be.instanceOf(ServiceError);
-				expect(error.serviceName).to.equal('main');
-				expect(error.message).to.equal(
+				expect(error).to.have.property('serviceName', 'main');
+				expect(error).to.have.property(
+					'message',
 					'service.volumes cannot be of type "bind"',
 				);
 			}
@@ -979,7 +1000,8 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ComposeError);
-				expect(error.message).to.equal(
+				expect(error).to.have.property(
+					'message',
 					'service.volumes cannot be of type "bind"',
 				);
 			}
@@ -995,7 +1017,8 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ComposeError);
-				expect(error.message).to.equal(
+				expect(error).to.have.property(
+					'message',
 					'service.volumes cannot be of type "bind"',
 				);
 			}
@@ -1011,7 +1034,8 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ComposeError);
-				expect(error.message).to.equal(
+				expect(error).to.have.property(
+					'message',
 					'service.volumes cannot be of type "bind"',
 				);
 			}
@@ -1025,8 +1049,9 @@ describe('compose-go parsing & validation', () => {
 				expect.fail('Expected compose parser to reject volumes of type image');
 			} catch (error) {
 				expect(error).to.be.instanceOf(ServiceError);
-				expect(error.serviceName).to.equal('main');
-				expect(error.message).to.equal(
+				expect(error).to.have.property('serviceName', 'main');
+				expect(error).to.have.property(
+					'message',
 					'service.volumes cannot be of type "image"',
 				);
 			}
@@ -1040,8 +1065,9 @@ describe('compose-go parsing & validation', () => {
 				expect.fail('Expected compose parser to reject volumes of type npipe');
 			} catch (error) {
 				expect(error).to.be.instanceOf(ServiceError);
-				expect(error.serviceName).to.equal('main');
-				expect(error.message).to.equal(
+				expect(error).to.have.property('serviceName', 'main');
+				expect(error).to.have.property(
+					'message',
 					'service.volumes cannot be of type "npipe"',
 				);
 			}
@@ -1057,8 +1083,9 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ServiceError);
-				expect(error.serviceName).to.equal('main');
-				expect(error.message).to.equal(
+				expect(error).to.have.property('serviceName', 'main');
+				expect(error).to.have.property(
+					'message',
 					'service.volumes cannot be of type "cluster"',
 				);
 			}
@@ -1074,10 +1101,11 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ServiceError);
-				expect(error.message).to.equal(
+				expect(error).to.have.property(
+					'message',
 					'service.volumes {"type":"volume","target":"thisIsNotAValidVolume","volume":{}} must specify source and target',
 				);
-				expect(error.serviceName).to.equal('main');
+				expect(error).to.have.property('serviceName', 'main');
 			}
 		});
 
@@ -1091,7 +1119,8 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ComposeError);
-				expect(error.message).to.equal(
+				expect(error).to.have.property(
+					'message',
 					'Failed to parse compose file: service "main" refers to undefined volume thisIsNotAValidVolume: invalid compose project',
 				);
 			}
@@ -1169,7 +1198,8 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ServiceError);
-				expect(error.message).to.equal(
+				expect(error).to.have.property(
+					'message',
 					'long syntax service.volumes are not supported',
 				);
 			}
@@ -1185,7 +1215,8 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ServiceError);
-				expect(error.message).to.equal(
+				expect(error).to.have.property(
+					'message',
 					'long syntax service.volumes are not supported',
 				);
 			}
@@ -1265,7 +1296,8 @@ describe('compose-go parsing & validation', () => {
 					expect.fail(`expected ${fixture} to be rejected`);
 				} catch (error) {
 					expect(error).to.be.instanceOf(ServiceError);
-					expect(error.message).to.equal(
+					expect(error).to.have.property(
+						'message',
 						'service uses compose fields that no Supervisor supports yet',
 					);
 					expect(warnStub.lastCall.args[0]).to.equal(warning);
@@ -1506,8 +1538,9 @@ describe('compose-go parsing & validation', () => {
 				expect.fail('Expected compose parser to reject remote build context');
 			} catch (error) {
 				expect(error).to.be.instanceOf(ServiceError);
-				expect(error.serviceName).to.equal('remote');
-				expect(error.message).to.equal(
+				expect(error).to.have.property('serviceName', 'remote');
+				expect(error).to.have.property(
+					'message',
 					'service.build.context cannot be a remote context',
 				);
 			}
@@ -1521,13 +1554,15 @@ describe('compose-go parsing & validation', () => {
 				} catch (error) {
 					if (['secrets', 'configs'].includes(field)) {
 						expect(error).to.be.instanceOf(ValidationError);
-						expect(error.message).to.equal(
+						expect(error).to.have.property(
+							'message',
 							'Top-level secrets and/or configs are not supported',
 						);
 					} else {
 						expect(error).to.be.instanceOf(ServiceError);
-						expect(error.serviceName).to.equal('main');
-						expect(error.message).to.equal(
+						expect(error).to.have.property('serviceName', 'main');
+						expect(error).to.have.property(
+							'message',
 							`service.build.${field} is not allowed`,
 						);
 					}
@@ -1659,7 +1694,10 @@ describe('compose-go parsing & validation', () => {
 					expect.fail(`Expected compose parser to reject network.${field}`);
 				} catch (error) {
 					expect(error).to.be.instanceOf(ComposeError);
-					expect(error.message).to.equal(`network.${field} is not allowed`);
+					expect(error).to.have.property(
+						'message',
+						`network.${field} is not allowed`,
+					);
 				}
 			}
 		});
@@ -1674,7 +1712,8 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ComposeError);
-				expect(error.message).to.equal(
+				expect(error).to.have.property(
+					'message',
 					'Only "bridge" and "default" are supported for network.driver, got "custom"',
 				);
 			}
@@ -1851,7 +1890,8 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ComposeError);
-				expect(error.message).to.equal(
+				expect(error).to.have.property(
+					'message',
 					'network.ipam.config.aux_addresses is not supported',
 				);
 			}
@@ -1865,7 +1905,10 @@ describe('compose-go parsing & validation', () => {
 				expect.fail('Expected compose parser to reject enable_ipv4');
 			} catch (error) {
 				expect(error).to.be.instanceOf(ComposeError);
-				expect(error.message).to.equal('enable_ipv4 is not supported');
+				expect(error).to.have.property(
+					'message',
+					'enable_ipv4 is not supported',
+				);
 			}
 		});
 
@@ -1877,7 +1920,10 @@ describe('compose-go parsing & validation', () => {
 				expect.fail('Expected compose parser to reject enable_ipv4');
 			} catch (error) {
 				expect(error).to.be.instanceOf(ComposeError);
-				expect(error.message).to.equal('enable_ipv4 is not supported');
+				expect(error).to.have.property(
+					'message',
+					'enable_ipv4 is not supported',
+				);
 			}
 		});
 	});
@@ -1944,7 +1990,10 @@ describe('compose-go parsing & validation', () => {
 					expect.fail(`Expected compose parser to reject volume.${field}`);
 				} catch (error) {
 					expect(error).to.be.instanceOf(ComposeError);
-					expect(error.message).to.equal(`volume.${field} is not allowed`);
+					expect(error).to.have.property(
+						'message',
+						`volume.${field} is not allowed`,
+					);
 				}
 			}
 		});
@@ -1959,7 +2008,8 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ComposeError);
-				expect(error.message).to.equal(
+				expect(error).to.have.property(
+					'message',
 					'Only "local" and "default" are supported for volume.driver, got "custom"',
 				);
 			}
@@ -2441,7 +2491,8 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ValidationError);
-				expect(error.message).to.equal(
+				expect(error).to.have.property(
+					'message',
 					"Invalid value for label 'io.balena.features.requires.sw.supervisor'. Expected a valid semver range; got 'not-valid'",
 				);
 			}
@@ -2455,7 +2506,8 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ValidationError);
-				expect(error.message).to.equal(
+				expect(error).to.have.property(
+					'message',
 					"Invalid value for label 'io.balena.features.requires.sw.l4t'. Expected a valid semver range; got 'not-valid'",
 				);
 			}
@@ -2469,7 +2521,8 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ValidationError);
-				expect(error.message).to.equal(
+				expect(error).to.have.property(
+					'message',
 					"Invalid value for label 'io.balena.features.requires.arch.sw'. Expected a valid architecture string got 'not-valid'",
 				);
 			}
@@ -2485,7 +2538,8 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ValidationError);
-				expect(error.message).to.equal(
+				expect(error).to.have.property(
+					'message',
 					"Invalid value for label 'io.balena.features.requires.sw.balena-os'. Expected a valid semver range; got 'not-valid'",
 				);
 			}
@@ -2499,7 +2553,8 @@ describe('compose-go parsing & validation', () => {
 				);
 			} catch (error) {
 				expect(error).to.be.instanceOf(ValidationError);
-				expect(error.message).to.equal(
+				expect(error).to.have.property(
+					'message',
 					"Invalid value for label 'io.balena.features.requires.sw.linux'. Expected a valid semver range; got 'not-valid'",
 				);
 			}
