@@ -569,6 +569,7 @@ function normalizeService(
 		const { shortSyntaxVolumes, shortSyntaxTmpfs } = longToShortSyntaxVolumes(
 			v,
 			serviceName,
+			path.resolve(path.dirname(composeFilePath)),
 		);
 		if (shortSyntaxVolumes.length > 0) {
 			service.volumes = shortSyntaxVolumes;
@@ -849,6 +850,7 @@ function allowedBindMountsToLabels(volumes: ServiceVolumeConfig[]): string[] {
 function longToShortSyntaxVolumes(
 	volumes: ServiceVolumeConfig[],
 	serviceName: string,
+	projectDir: string,
 ): { shortSyntaxVolumes: string[]; shortSyntaxTmpfs: string[] } {
 	const shortSyntaxVolumes: string[] = [];
 	const shortSyntaxTmpfs: string[] = [];
@@ -859,13 +861,20 @@ function longToShortSyntaxVolumes(
 			continue;
 		}
 
-		// Bind mounts of host paths strictly under /tmp are supported by Supervisor >=19.2.0
+		// Bind mounts of host paths strictly under /tmp are supported by Supervisor >=19.2.0,
+		// if they convert to short syntax with no loss: no `:` in the paths and no options
+		// other than read_only. Short syntax sets bind.create_host_path, so allow only that.
 		const source = path.posix.normalize(v.source ?? '');
 		if (
 			v.type === 'bind' &&
 			/^\/tmp\/[^/]/.test(source) &&
-			!v.bind?.propagation &&
-			!v.bind?.selinux
+			// compose-go makes relative sources absolute, so reject sources in the project directory
+			/^\.\.(\/|$)/.test(path.posix.relative(projectDir, source)) &&
+			!`${source}${v.target}`.includes(':') &&
+			Object.keys(v).every((k) =>
+				['type', 'source', 'target', 'read_only', 'bind'].includes(k),
+			) &&
+			(!v.bind || JSON.stringify(v.bind) === '{"create_host_path":true}')
 		) {
 			shortSyntaxVolumes.push(
 				`${source}:${v.target}${v.read_only ? ':ro' : ''}`,
@@ -1057,20 +1066,21 @@ function createImageDescriptor(
 	// 	});
 	// }
 
-	if (usesSupervisorGatedFields(service)) {
-		contract = addRequirement(contract, serviceName, {
-			type: 'sw.supervisor',
-			version: SUPERVISOR_GATED_MIN_VERSION,
-		});
-	}
-
-	if ((service.volumes as string[])?.some((v) => v.startsWith('/tmp/'))) {
+	// Add one sw.supervisor requirement only: the gated fields need the later version
+	const usesTmpBind = (service.volumes as string[])?.some((v) =>
+		v.startsWith('/tmp/'),
+	);
+	if (usesTmpBind) {
 		console.warn(
 			`Service "${serviceName}" bind mounts a host path under /tmp, which requires Supervisor ${TMP_BIND_MOUNT_MIN_VERSION}`,
 		);
+	}
+	if (usesSupervisorGatedFields(service) || usesTmpBind) {
 		contract = addRequirement(contract, serviceName, {
 			type: 'sw.supervisor',
-			version: TMP_BIND_MOUNT_MIN_VERSION,
+			version: usesSupervisorGatedFields(service)
+				? SUPERVISOR_GATED_MIN_VERSION
+				: TMP_BIND_MOUNT_MIN_VERSION,
 		});
 	}
 
