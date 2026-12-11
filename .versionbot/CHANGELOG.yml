@@ -1,4 +1,43 @@
 - commits:
+    - subject: Warn on /tmp bind mounts and reject those that convert with loss
+      hash: 4b7c3425e9be314c9534ac85cce2b52b1088dae1
+      body: |
+        - Warn the CLI user that a /tmp bind mount requires Supervisor >=19.2.0
+        - Reject sources in the project directory, which were relative paths
+        - Reject options other than read_only, and paths that contain a colon
+        - Add one sw.supervisor requirement only when gated fields are also set
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: Shaun Mulligan
+    - subject: Warn when a service bind mounts a host path under /tmp
+      hash: a5a6cc8455af08d9a55bcec39abe9f0bfdaa7a14
+      body: |
+        Tell the CLI user that the service requires Supervisor >=19.2.0.
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: Shaun Mulligan
+    - subject: Allow bind mounts of host paths under /tmp
+      hash: 1abbbdd69bdec8e1e2223a5fc06ce4d9f6b1f1d1
+      body: |
+        Supervisor v19.2.0 accepts compose bind mounts whose source is strictly
+        under host /tmp. Accept them in short and long syntax, and add a
+        sw.supervisor >=19.2.0 contract requirement to any service using one so
+        an older Supervisor rejects the release rather than dropping the mount.
+
+        Other bind mounts, and bind propagation or selinux options, are still
+        rejected.
+      footer:
+        Closes: "#44"
+        closes: "#44"
+        Change-type: minor
+        change-type: minor
+      author: Shaun Mulligan
+  version: 1.5.0
+  title: ""
+  date: 2026-12-11T13:56:13.348Z
+- commits:
     - subject: Allow runtime and annotations behind a Supervisor 19.3.0 requirement
       hash: 6c31eddf40fc6cf7840034fa02bfb3e3ee51a8ac
       body: >

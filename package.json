@@ -1,6 +1,6 @@
 {
   "name": "@balena/compose-parser",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Wraps compose-go to parse balena-compatible docker-compose.yml files",
   "scripts": {
     "clean": "rimraf dist",
@@ -68,6 +68,6 @@
     "typed-error": "^3.2.2"
   },
   "versionist": {
-    "publishedAt": "2026-11-23T20:44:23.119Z"
+    "publishedAt": "2026-12-11T13:56:13.403Z"
   }
 }
